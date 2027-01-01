@@ -1,6 +1,0 @@
-{
-  "name": "Music by Kody Loper",
-  "description": "Emotional country storytelling, dark pop, alternative rap, and instrumental visualizers written and recorded by Kody Loper.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
