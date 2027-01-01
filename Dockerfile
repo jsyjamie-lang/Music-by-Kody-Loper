@@ -1,28 +1,24 @@
-FROM node:22-alpine AS builder
+FROM node:24-bookworm-slim
+
 WORKDIR /app
 
-COPY package.json bun.lock* package-lock.json* ./
-RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+COPY package.json package-lock.json ./
+
+RUN npm ci --include=dev --allow-remote=all --ignore-scripts
 
 COPY . .
-RUN npm run build
 
-FROM node:22-alpine AS runner
-WORKDIR /app
+RUN npm run build && npm run lint
 
 ENV NODE_ENV=production
 ENV PORT=8080
 ENV FIREBASE_PROJECT_ID=musicbykodyloper-519404
-ENV FIRESTORE_DATABASE_ID=(default)
+ENV FIRESTORE_DATABASE_ID="(default)"
 
-COPY package.json ./
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/server.ts ./server.ts
-COPY --from=builder /app/server ./server
-COPY --from=builder /app/firebase-applet-config.json ./firebase-applet-config.json
+RUN chown -R node:node /app
 
 USER node
+
 EXPOSE 8080
 
-CMD ["node", "server.ts"]
+CMD ["node", "--import=tsx", "server.ts"]
