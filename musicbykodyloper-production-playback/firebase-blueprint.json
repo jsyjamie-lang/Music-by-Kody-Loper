@@ -1,0 +1,161 @@
+{
+  "projectId": "musicbykodyloper-519404",
+  "projectNumber": "1004748300706",
+  "firestore": {
+    "databaseId": "(default)",
+    "edition": "STANDARD",
+    "mode": "NATIVE",
+    "location": "us-east1",
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private website user profile metadata restricted to owner or admin."
+    },
+    "/authorized_users/{emailKey}": {
+      "schema": { "$ref": "#/entities/AuthorizedUser" },
+      "description": "Optional admin-managed website access allowlist."
+    },
+    "/youtube_channel_auth/{channelId}": {
+      "schema": { "$ref": "#/entities/ChannelAuthorization" },
+      "description": "Server-only encrypted OAuth 2.0 credentials and delegated permissions for the single target channel; all client SDK access is denied."
+    },
+    "/youtube_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Server-only immutable audit log; all client SDK access is denied."
+    },
+    "/youtube_oauth_states/{stateHash}": {
+      "description": "Server-only short-lived encrypted OAuth 2.0 PKCE state documents (10-minute TTL, single-use transaction); all client SDK access is denied."
+    }
+  },
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated website user metadata stored separately from YouTube OAuth authorization.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication user UID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Verified email address of the website user."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name shown in the Studio UI."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"],
+          "description": "Application access role (cannot be self-escalated by clients)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AuthorizedUser": {
+      "title": "AuthorizedUser",
+      "description": "Admin-managed allowlist of website users permitted to sign in alongside ALLOWED_USER_EMAILS.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "enum": ["member", "admin"]
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "addedAt"]
+    },
+    "ChannelAuthorization": {
+      "title": "ChannelAuthorization",
+      "description": "Server-only single encrypted OAuth 2.0 authorization for Kody's YouTube channel, including owner identity and explicit delegated permissions.",
+      "type": "object",
+      "properties": {
+        "channelId": {
+          "type": "string",
+          "pattern": "^UC[a-zA-Z0-9_-]{22}$"
+        },
+        "channelTitle": { "type": "string", "maxLength": 200 },
+        "channelHandle": { "type": "string", "maxLength": 120 },
+        "channelThumbnailUrl": { "type": "string", "maxLength": 512 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "ownerEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "algorithm": { "type": "string", "enum": ["aes-256-gcm"] },
+        "ciphertext": { "type": "string", "minLength": 1, "maxLength": 8192 },
+        "iv": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "authTag": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "scope": { "type": "string", "maxLength": 512 },
+        "hasRefreshToken": { "type": "boolean" },
+        "delegates": {
+          "type": "object",
+          "description": "Map keyed by lowercase authorized user email storing explicit permission grants controlled by the channel owner."
+        },
+        "connectedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "channelId",
+        "ownerUid",
+        "ownerEmail",
+        "algorithm",
+        "ciphertext",
+        "iv",
+        "authTag",
+        "scope",
+        "hasRefreshToken",
+        "connectedAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Server-written immutable audit trail identifying which website user performed each channel, permission, or content modification.",
+      "type": "object",
+      "properties": {
+        "channelId": { "type": "string", "maxLength": 64 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 254 },
+        "actorRole": { "type": "string", "enum": ["owner", "delegate", "user"] },
+        "action": { "type": "string", "maxLength": 80 },
+        "targetType": { "type": "string", "maxLength": 40 },
+        "targetId": { "type": "string", "maxLength": 160 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["success", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "channelId",
+        "actorUid",
+        "actorEmail",
+        "actorRole",
+        "action",
+        "summary",
+        "status",
+        "createdAt"
+      ]
+    }
+  }
+}
