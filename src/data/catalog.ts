@@ -17,6 +17,10 @@ export interface Track {
   cover: string;
   coverZoom?: boolean;
   youtubeUrl: string;
+  youtubeVideoId?: string;
+  audioUrl?: string;
+  isFromYouTube?: boolean;
+  publishedAt?: string;
   notes: string;
   featured?: boolean;
   bpm: number;
@@ -66,6 +70,7 @@ export const TRACKS: Track[] = [
     seconds: 204,
     cover: ASSETS.wildAndGone,
     youtubeUrl: 'https://www.youtube.com/shorts/GETVAny11Uw',
+    youtubeVideoId: 'GETVAny11Uw',
     notes: '"Nothing\'s wrong, that\'s what scares me / nothing\'s gone, I just miss me..."',
     featured: true,
     bpm: 82,
@@ -104,6 +109,7 @@ export const TRACKS: Track[] = [
     cover: ASSETS.deadSpace,
     coverZoom: true,
     youtubeUrl: 'https://www.youtube.com/watch?v=tBceTlnCfO8',
+    youtubeVideoId: 'tBceTlnCfO8',
     notes: '"There\'s a dead space where the post used to be..."',
     featured: true,
     bpm: 94,
@@ -199,6 +205,7 @@ export const TRACKS: Track[] = [
     seconds: 209,
     cover: ASSETS.coastalBreeze,
     youtubeUrl: 'https://www.youtube.com/watch?v=MXKsMmRST5I',
+    youtubeVideoId: 'MXKsMmRST5I',
     notes: 'Southern coastal reflection on home, drift, and holding steady through shifting tides.',
     bpm: 88,
     keySignature: 'G Major',
@@ -217,6 +224,7 @@ export const TRACKS: Track[] = [
     seconds: 192,
     cover: ASSETS.coastalBreeze,
     youtubeUrl: 'https://www.youtube.com/watch?v=XXeXo_ds1Oo',
+    youtubeVideoId: 'XXeXo_ds1Oo',
     notes: '"Orange blossoms in the warm night air, no matter where I go I\'ll always be there."',
     bpm: 92,
     keySignature: 'A Major',
@@ -279,7 +287,66 @@ export const GENRE_FILTERS: { value: GenreFilter; label: string }[] = [
   { value: 'Instrumental', label: 'Instrumental' },
 ];
 
+export const YOUTUBE_VIDEO_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
+
+export function isValidYouTubeVideoId(value?: string | null): value is string {
+  return typeof value === 'string' && YOUTUBE_VIDEO_ID_RE.test(value);
+}
+
+export function extractYouTubeVideoId(url?: string | null): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, '');
+    if (host === 'youtu.be') {
+      const id = parsed.pathname.slice(1).split('/')[0];
+      return isValidYouTubeVideoId(id) ? id : null;
+    }
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+      const v = parsed.searchParams.get('v');
+      if (isValidYouTubeVideoId(v)) return v;
+      const parts = parsed.pathname.split('/').filter(Boolean);
+      if ((parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live') && isValidYouTubeVideoId(parts[1])) {
+        return parts[1];
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function isSafeAudioUrl(value?: string | null): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return true;
+  }
+  try {
+    return new URL(trimmed).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function getTrackAudioUrl(track: Track): string | null {
+  return isSafeAudioUrl(track.audioUrl) ? track.audioUrl.trim() : null;
+}
+
+export function getTrackYouTubeVideoId(track: Track): string | null {
+  if (isValidYouTubeVideoId(track.youtubeVideoId)) {
+    return track.youtubeVideoId;
+  }
+  return extractYouTubeVideoId(track.youtubeUrl);
+}
+
+export function isTrackPlayable(track: Track): boolean {
+  return getTrackAudioUrl(track) !== null || getTrackYouTubeVideoId(track) !== null;
+}
+
 export function formatTime(totalSeconds: number): string {
+  if (!Number.isFinite(totalSeconds) || totalSeconds < 0) return '0:00';
   const safe = Math.max(0, Math.floor(totalSeconds));
   const m = Math.floor(safe / 60);
   const s = safe % 60;

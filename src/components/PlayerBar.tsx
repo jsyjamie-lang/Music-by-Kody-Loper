@@ -1,5 +1,6 @@
 import {
   Heart,
+  Loader2,
   Maximize2,
   Pause,
   Play,
@@ -11,13 +12,19 @@ import {
   VolumeX,
   Youtube,
 } from 'lucide-react';
+import type { PlaybackSource } from '../audio/engine';
 import { formatTime, type Track } from '../data/catalog';
 import { CoverImage } from './CoverImage';
 
 interface PlayerBarProps {
   track: Track;
   isPlaying: boolean;
+  isBuffering: boolean;
+  isPlayable: boolean;
+  playbackSource: PlaybackSource;
+  errorMessage: string | null;
   elapsedSeconds: number;
+  durationSeconds: number;
   volume: number;
   muted: boolean;
   shuffle: boolean;
@@ -38,7 +45,12 @@ interface PlayerBarProps {
 export function PlayerBar({
   track,
   isPlaying,
+  isBuffering,
+  isPlayable,
+  playbackSource,
+  errorMessage,
   elapsedSeconds,
+  durationSeconds,
   volume,
   muted,
   shuffle,
@@ -55,12 +67,23 @@ export function PlayerBar({
   onToggleFavorite,
   onOpenTheater,
 }: PlayerBarProps) {
-  const progressPct = track.seconds > 0 ? Math.min(100, (elapsedSeconds / track.seconds) * 100) : 0;
+  const effectiveDuration = durationSeconds > 0 ? durationSeconds : track.seconds;
+  const clampedElapsed =
+    effectiveDuration > 0 ? Math.min(elapsedSeconds, effectiveDuration) : Math.max(0, elapsedSeconds);
+  const progressPct = effectiveDuration > 0 ? Math.min(100, (clampedElapsed / effectiveDuration) * 100) : 0;
+  const sourceLabel =
+    playbackSource === 'audio'
+      ? 'Original Audio'
+      : playbackSource === 'youtube'
+        ? 'YouTube'
+        : isPlayable
+          ? 'Ready'
+          : 'YouTube link only';
 
   return (
     <div
       role="region"
-      aria-label="Audio Player"
+      aria-label="Media Player"
       className="fixed bottom-0 inset-x-0 z-40 bg-surface-container-low/95 backdrop-blur-md border-t border-outline-variant shadow-2xl"
     >
       {/* Mobile ultra-thin top progress line */}
@@ -97,8 +120,13 @@ export function PlayerBar({
             >
               {track.title}
             </button>
-            <span className="font-body text-xs md:text-sm text-on-surface-variant truncate">
-              Kody Loper · {track.subtitle}
+            <span
+              title={errorMessage ?? undefined}
+              className={`font-body text-xs md:text-sm truncate ${
+                errorMessage ? 'text-error' : 'text-on-surface-variant'
+              }`}
+            >
+              {errorMessage ? errorMessage : `Kody Loper · ${sourceLabel}`}
             </span>
           </div>
 
@@ -146,10 +174,28 @@ export function PlayerBar({
             <button
               type="button"
               onClick={onTogglePlay}
-              aria-label={isPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
-              className="inline-flex items-center justify-center w-10 h-10 md:w-11 md:h-11 rounded-full bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              disabled={!isPlayable}
+              title={
+                !isPlayable
+                  ? 'Inline playback is not available for this track yet. Open it on YouTube.'
+                  : undefined
+              }
+              aria-label={
+                !isPlayable
+                  ? `${track.title} unavailable for inline playback`
+                  : isPlaying
+                    ? `Pause ${track.title}`
+                    : `Play ${track.title}`
+              }
+              className={`inline-flex items-center justify-center w-10 h-10 md:w-11 md:h-11 rounded-full transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                isPlayable
+                  ? 'bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary'
+                  : 'bg-surface-container-high text-outline cursor-not-allowed opacity-60'
+              }`}
             >
-              {isPlaying ? (
+              {isBuffering ? (
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+              ) : isPlaying ? (
                 <Pause className="w-5 h-5 fill-current" />
               ) : (
                 <Play className="w-5 h-5 fill-current translate-x-[1px]" />
@@ -182,8 +228,8 @@ export function PlayerBar({
 
           {/* Desktop interactive scrubber */}
           <div className="hidden md:flex w-full items-center gap-2.5">
-            <span className="font-mono text-[11px] text-on-surface-variant tabular-nums w-8 text-right">
-              {formatTime(elapsedSeconds)}
+            <span className="font-mono text-[11px] text-on-surface-variant tabular-nums w-9 text-right">
+              {formatTime(clampedElapsed)}
             </span>
             <div className="relative flex-1 h-4 flex items-center group">
               <div className="w-full h-1.5 rounded-full bg-surface-container-highest overflow-hidden pointer-events-none">
@@ -195,15 +241,17 @@ export function PlayerBar({
               <input
                 type="range"
                 min={0}
-                max={track.seconds}
-                value={elapsedSeconds}
+                max={effectiveDuration > 0 ? effectiveDuration : 1}
+                step={0.5}
+                value={effectiveDuration > 0 ? clampedElapsed : 0}
+                disabled={!isPlayable || effectiveDuration <= 0}
                 onChange={(e) => onSeek(Number(e.target.value))}
                 aria-label="Seek track position"
-                className="studio-range absolute inset-0 w-full h-full"
+                className="studio-range absolute inset-0 w-full h-full disabled:cursor-not-allowed"
               />
             </div>
-            <span className="font-mono text-[11px] text-on-surface-variant tabular-nums w-8">
-              {track.duration}
+            <span className="font-mono text-[11px] text-on-surface-variant tabular-nums w-9">
+              {effectiveDuration > 0 ? formatTime(effectiveDuration) : '--:--'}
             </span>
           </div>
         </div>

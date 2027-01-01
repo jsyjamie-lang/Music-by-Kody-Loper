@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AudioLines, Menu, X, Youtube } from 'lucide-react';
 import { ARTIST_LINKS } from '../data/catalog';
 
-export type PageRoute = 'home' | 'all-songs' | 'albums' | 'about';
+export type PageRoute = 'home' | 'all-songs' | 'albums' | 'about' | 'studio';
 
 interface HeaderProps {
   activePage: PageRoute;
@@ -14,6 +14,7 @@ const NAV_ITEMS: { id: PageRoute; label: string }[] = [
   { id: 'all-songs', label: 'All Songs' },
   { id: 'albums', label: 'Albums' },
   { id: 'about', label: 'About the Artist' },
+  { id: 'studio', label: 'Studio' },
 ];
 
 export function Header({ activePage, onNavigate }: HeaderProps) {

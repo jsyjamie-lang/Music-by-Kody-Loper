@@ -1,21 +1,29 @@
 import { useMemo, useState } from 'react';
-import { Heart, Pause, Play, Search, Youtube } from 'lucide-react';
-import { GENRE_FILTERS, TRACKS, type GenreFilter, type Track } from '../data/catalog';
+import { Heart, Pause, Play, RefreshCw, Search, Youtube } from 'lucide-react';
+import { GENRE_FILTERS, type GenreFilter, type Track } from '../data/catalog';
 import { CoverImage } from '../components/CoverImage';
 import { EqualizerBars } from '../components/EqualizerBars';
 
 interface AllSongsPageProps {
+  tracks: Track[];
   currentTrack: Track;
   isPlaying: boolean;
   favorites: string[];
+  isSyncing: boolean;
+  newTracksCount: number;
+  onRefresh: () => void;
   onPlayTrack: (trackId: string) => void;
   onToggleFavorite: (trackId: string) => void;
 }
 
 export function AllSongsPage({
+  tracks,
   currentTrack,
   isPlaying,
   favorites,
+  isSyncing,
+  newTracksCount,
+  onRefresh,
   onPlayTrack,
   onToggleFavorite,
 }: AllSongsPageProps) {
@@ -25,7 +33,7 @@ export function AllSongsPage({
 
   const filteredTracks = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return TRACKS.filter((track) => {
+    return tracks.filter((track) => {
       if (activeGenre !== 'All' && track.genre !== activeGenre) return false;
       if (showFavoritesOnly && !favorites.includes(track.id)) return false;
       if (!query) return true;
@@ -35,10 +43,10 @@ export function AllSongsPage({
         track.genreLabel.toLowerCase().includes(query)
       );
     });
-  }, [activeGenre, showFavoritesOnly, favorites, searchQuery]);
+  }, [tracks, activeGenre, showFavoritesOnly, favorites, searchQuery]);
 
   const handlePlayAll = () => {
-    const target = filteredTracks[0] ?? TRACKS[0];
+    const target = filteredTracks[0] ?? tracks[0];
     if (target) onPlayTrack(target.id);
   };
 
@@ -49,22 +57,38 @@ export function AllSongsPage({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
           <div className="flex flex-col gap-1.5">
             <span className="font-mono text-xs text-secondary tracking-wide tabular-nums">
-              Complete Discography · {TRACKS.length} Tracks
+              Complete Discography · {tracks.length} Tracks
+              {newTracksCount > 0 ? ` · ${newTracksCount} Auto-Synced` : ''}
             </span>
             <h1 className="font-display text-4xl sm:text-[44px] font-semibold text-on-surface uppercase tracking-tight leading-tight">
               All Songs
             </h1>
           </div>
 
-          <button
-            type="button"
-            onClick={handlePlayAll}
-            disabled={filteredTracks.length === 0}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-primary-container text-on-primary-container font-label text-sm font-semibold hover:bg-primary hover:text-on-primary transition-colors duration-150 self-start md:self-auto whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Play className="w-4 h-4 fill-current" aria-hidden="true" />
-            <span>Play All Tracks</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={isSyncing}
+              className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-surface-container-high text-on-surface border border-outline-variant font-label text-sm font-medium hover:bg-surface-container-highest transition-colors duration-150 whitespace-nowrap disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span>{isSyncing ? 'Syncing…' : 'Sync YouTube'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePlayAll}
+              disabled={filteredTracks.length === 0}
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-primary-container text-on-primary-container font-label text-sm font-semibold hover:bg-primary hover:text-on-primary transition-colors duration-150 whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+              <span>Play All Tracks</span>
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -200,6 +224,9 @@ export function AllSongsPage({
                       </span>
                       <span className="font-body text-xs sm:text-sm text-on-surface-variant truncate">
                         {track.album}
+                        {track.isFromYouTube ? (
+                          <span className="text-secondary"> · From YouTube</span>
+                        ) : null}
                         <span className="md:hidden"> · {track.genreLabel}</span>
                       </span>
                     </div>
@@ -212,7 +239,7 @@ export function AllSongsPage({
                   </div>
 
                   <div className="hidden md:block col-span-1 text-right font-mono text-[13px] text-on-surface-variant tabular-nums">
-                    {track.duration}
+                    {track.isFromYouTube ? 'Video' : track.duration}
                   </div>
 
                   <div className="col-span-4 md:col-span-2 flex items-center justify-end gap-1.5 sm:gap-2">

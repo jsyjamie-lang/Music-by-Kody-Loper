@@ -1,15 +1,23 @@
 import { Pause, Play } from 'lucide-react';
-import { ALBUMS, getTrackById, type Track } from '../data/catalog';
+import type { Album, Track } from '../data/catalog';
 import { CoverImage } from '../components/CoverImage';
 import { EqualizerBars } from '../components/EqualizerBars';
 
 interface AlbumsPageProps {
+  tracks: Track[];
+  albums: Album[];
   currentTrack: Track;
   isPlaying: boolean;
   onPlayTrack: (trackId: string) => void;
 }
 
-export function AlbumsPage({ currentTrack, isPlaying, onPlayTrack }: AlbumsPageProps) {
+export function AlbumsPage({
+  tracks,
+  albums,
+  currentTrack,
+  isPlaying,
+  onPlayTrack,
+}: AlbumsPageProps) {
   return (
     <div className="max-w-7xl w-full mx-auto px-4 sm:px-8 py-10 sm:py-12 flex flex-col gap-10">
       <header className="flex flex-col gap-2">
@@ -25,9 +33,9 @@ export function AlbumsPage({ currentTrack, isPlaying, onPlayTrack }: AlbumsPageP
       </header>
 
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-stretch">
-        {ALBUMS.map((album) => {
+        {albums.map((album) => {
           const albumTracks = album.trackIds
-            .map((id) => getTrackById(id))
+            .map((id) => tracks.find((t) => t.id === id))
             .filter((t): t is Track => Boolean(t));
           const leadTrack = albumTracks[0];
           const isAlbumPlaying = isPlaying && album.trackIds.includes(currentTrack.id);
@@ -118,7 +126,7 @@ export function AlbumsPage({ currentTrack, isPlaying, onPlayTrack }: AlbumsPageP
                           <span className="truncate">{displayTitle}</span>
                         </span>
                         <span className="font-mono text-xs text-on-surface-variant tabular-nums shrink-0">
-                          {track.duration}
+                          {track.isFromYouTube ? 'Video' : track.duration}
                         </span>
                       </button>
                     </li>
