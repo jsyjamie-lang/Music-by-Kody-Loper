@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ALBUMS,
-  isSafeAudioUrl,
-  isValidYouTubeVideoId,
-  TRACKS,
-  type Album,
-  type Genre,
-  type Track,
-} from '../data/catalog';
+import { getVideoId } from '../audio/engine';
+import { ALBUMS, TRACKS, type Album, type Genre, type Track } from '../data/catalog';
 
 interface SyncedYouTubeTrack {
   videoId: string;
@@ -89,11 +82,9 @@ function mergeCatalog(synced: SyncedYouTubeTrack[]): {
     matchedKeys.add(key);
     return {
       ...track,
-      youtubeVideoId: isValidYouTubeVideoId(liveMatch.videoId)
-        ? liveMatch.videoId
-        : track.youtubeVideoId,
+      youtubeVideoId: getVideoId({ youtubeVideoId: liveMatch.videoId, youtubeUrl: liveMatch.youtubeUrl }) ?? track.youtubeVideoId,
+      audioUrl: liveMatch.audioUrl ?? track.audioUrl,
       youtubeUrl: isSafeHttpsUrl(liveMatch.youtubeUrl) ? liveMatch.youtubeUrl : track.youtubeUrl,
-      audioUrl: isSafeAudioUrl(liveMatch.audioUrl) ? liveMatch.audioUrl : track.audioUrl,
       publishedAt: liveMatch.publishedAt || track.publishedAt,
     };
   });
@@ -125,8 +116,8 @@ function mergeCatalog(synced: SyncedYouTubeTrack[]): {
       seconds: 0,
       cover: isSafeHttpsUrl(item.thumbnailUrl) ? item.thumbnailUrl : TRACKS[0].cover,
       youtubeUrl: isSafeHttpsUrl(item.youtubeUrl) ? item.youtubeUrl : TRACKS[0].youtubeUrl,
-      youtubeVideoId: isValidYouTubeVideoId(item.videoId) ? item.videoId : undefined,
-      audioUrl: isSafeAudioUrl(item.audioUrl) ? item.audioUrl : undefined,
+      youtubeVideoId: getVideoId({ youtubeVideoId: item.videoId, youtubeUrl: item.youtubeUrl }) ?? undefined,
+      audioUrl: item.audioUrl,
       isFromYouTube: true,
       publishedAt: item.publishedAt,
       notes: item.notes,

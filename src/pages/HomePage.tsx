@@ -332,7 +332,7 @@ export function HomePage({
 
                   <div className="flex items-center gap-3 sm:gap-4 shrink-0">
                     <span className="font-mono text-xs sm:text-[13px] text-on-surface-variant tabular-nums">
-                      {track.isFromYouTube ? 'Video' : track.duration}
+                      {track.duration}
                     </span>
                     <button
                       type="button"
@@ -370,7 +370,7 @@ export function HomePage({
               Linked to {ARTIST_LINKS.channelHandle}
             </h3>
             <p className="font-body text-sm leading-relaxed text-on-surface-variant text-pretty">
-              Every new song uploaded to {ARTIST_LINKS.channelHandle} is pulled in automatically and ready to watch or play right here on the site.
+              Every new song uploaded to {ARTIST_LINKS.channelHandle} is pulled in automatically and available to watch here when YouTube permits embedding.
             </p>
           </div>
 
